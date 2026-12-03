@@ -184,11 +184,15 @@ class Geo extends Middleware
 
     public function ip2locationio($location)
     {
-        $url = 'https://api.ip2location.io/?ip=' . $this->ip() . '&key=' . env('IP2LOCATIONIO_KEY');
+        $url = 'https://api.ip2location.io/?ip=' . $this->ip();
+
+        if ($key = env('IP2LOCATIONIO_KEY')) {
+            $url .= '&key=' . $key;
+        }
 
         $response = $this->getResponse($url);
 
-        if (! is_object($response) || empty($response->location)) {
+        if (! is_object($response) || empty($response->country_name)) {
             return false;
         }
 
