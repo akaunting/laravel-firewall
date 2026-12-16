@@ -2,6 +2,7 @@
 
 namespace Akaunting\Firewall;
 
+use Akaunting\Firewall\Commands\PruneLogs;
 use Akaunting\Firewall\Commands\UnblockIp;
 use Akaunting\Firewall\Events\AttackDetected;
 use Akaunting\Firewall\Listeners\BlockIp;
@@ -33,6 +34,7 @@ class Provider extends ServiceProvider
             __DIR__ . '/Config/firewall.php'                                            => config_path('firewall.php'),
             __DIR__ . '/Migrations/2019_07_15_000000_create_firewall_ips_table.php'     => database_path('migrations/2019_07_15_000000_create_firewall_ips_table.php'),
             __DIR__ . '/Migrations/2019_07_15_000000_create_firewall_logs_table.php'    => database_path('migrations/2019_07_15_000000_create_firewall_logs_table.php'),
+            __DIR__ . '/Migrations/2026_12_16_000000_add_indexes_to_firewall_logs_table.php' => database_path('migrations/2026_12_16_000000_add_indexes_to_firewall_logs_table.php'),
             __DIR__ . '/Resources/lang'                                                 => $langPath,
         ], 'firewall');
 
@@ -104,11 +106,14 @@ class Provider extends ServiceProvider
 
     public function registerCommands()
     {
-        $this->commands(UnblockIp::class);
+        $this->commands([UnblockIp::class, PruneLogs::class]);
 
         if (config('firewall.cron.enabled')) {
             $this->app->booted(function () {
-                app(Schedule::class)->command('firewall:unblockip')->cron(config('firewall.cron.expression'));
+                $schedule = app(Schedule::class);
+
+                $schedule->command('firewall:unblockip')->cron(config('firewall.cron.expression'));
+                $schedule->command('firewall:prune')->daily();
             });
         }
     }

@@ -3,6 +3,7 @@
 namespace Akaunting\Firewall\Middleware;
 
 use Akaunting\Firewall\Abstracts\Middleware;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -75,7 +76,25 @@ class Geo extends Middleware
 
         $service = config('firewall.middleware.' . $this->middleware . '.service');
 
-        return $this->$service($location);
+        $ttl = (int) config('firewall.middleware.' . $this->middleware . '.cache', 24 * 60 * 60);
+
+        if ($ttl <= 0) {
+            return $this->$service($location);
+        }
+
+        $key = 'firewall:geo:' . $service . ':' . $this->ip();
+
+        if (is_array($cached = Cache::get($key))) {
+            return $cached['location'] ? (object) $cached['location'] : false;
+        }
+
+        $location = $this->$service($location);
+
+        // Failures are remembered for a minute only, so a service that is down
+        // does not hold every request up to its timeout, nor stay unused for long
+        Cache::put($key, ['location' => $location ? (array) $location : false], $location ? $ttl : min($ttl, 60));
+
+        return $location;
     }
 
     protected function ipapi($location)

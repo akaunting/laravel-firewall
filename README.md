@@ -111,6 +111,14 @@ It works for the `lfi`, `php`, `rfi`, `session`, `sqli`, `swear` and `xss` middl
 
 Firewall will send a notification as soon as an attack has been detected. Emails entered in `notifications.email.to` config must be valid Laravel users in order to send notifications. Check out the Notifications documentation of Laravel for further information.
 
+To keep a flood of requests from turning into a flood of notifications, the same IP and middleware notify once every 5 minutes, and at most 10 notifications are sent a minute. Both can be changed with the `notifications_throttle` config.
+
+## Logs
+
+Values of sensitive fields, such as passwords, tokens and card numbers, are masked before a request is logged. The fields are listed in the `log.mask` config.
+
+The `firewall:prune` command deletes the logs older than `log.prune_after` days, except the ones of blocked IPs, and runs daily when `cron.enabled` is on.
+
 ## Changelog
 
 Please see [Releases](../../releases) for more information on what has changed recently.

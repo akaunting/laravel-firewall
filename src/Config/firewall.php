@@ -25,6 +25,8 @@ return [
         'max_request_size' => 2048,
 
         // Fields whose values are not written to the log: names, dot paths or patterns, case insensitive
+        'prune_after' => 30, // days to keep the logs of IPs that are not blocked, 0 to keep them all
+
         'mask' => [
             '*password*',
             '*token*',
@@ -74,6 +76,11 @@ return [
             'queue' => env('FIREWALL_SLACK_QUEUE', 'default'),
         ],
 
+    ],
+
+    'notifications_throttle' => [
+        'same_ip' => 5 * 60, // seconds before the same IP and middleware notify again, 0 to notify on every attack
+        'per_minute' => 10, // at most this many notifications a minute in total, 0 for no limit
     ],
 
     'all_middleware' => [
@@ -195,6 +202,8 @@ return [
                 'allow' => [], // i.e. 'Istanbul'
                 'block' => [], // i.e. 'London'
             ],
+
+            'cache' => 24 * 60 * 60, // seconds to remember the location of an IP, 0 to look it up on every request
 
             // ipapi, extremeiplookup, ipstack, ipdata, ipinfo, ipregistry, ip2locationio, internetdata
             // internetdata: continents and countries work without a key, set INTERNETDATA_KEY for regions and cities
