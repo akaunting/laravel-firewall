@@ -25,10 +25,11 @@
         "php": "^8.2",
         "laravel/framework": "^10.0|^11.0|^12.0|^13.0",
         "guzzlehttp/guzzle": "^7.8",
-        "jenssegers/agent": "2.6.*"
+        "jaybizzle/crawler-detect": "^1.3",
+        "mobiledetect/mobiledetectlib": "^4.8.10"
     },
     "require-dev": {
-        "phpunit/phpunit": "^10.0|^11.0|^12.5.12",
+        "phpunit/phpunit": "^10.5|^11.5.50|^12.5.12",
         "orchestra/testbench": "^8.0|^9.1.4|^10.0|^11.0"
     },
     "autoload": {

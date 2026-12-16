@@ -4,7 +4,7 @@ namespace Akaunting\Firewall\Middleware;
 
 use Akaunting\Firewall\Abstracts\Middleware;
 use Akaunting\Firewall\Events\AttackDetected;
-use Jenssegers\Agent\Agent as Parser;
+use Akaunting\Firewall\Support\Agent as Parser;
 
 class Agent extends Middleware
 {
@@ -14,7 +14,7 @@ class Agent extends Middleware
     {
         $status = false;
 
-        $this->parser = new Parser();
+        $this->parser = Parser::fromRequest($this->request);
 
         if ($this->isMalicious()) {
             $status = true;

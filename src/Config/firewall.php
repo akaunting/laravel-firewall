@@ -102,7 +102,7 @@ return [
                 'except' => [], // i.e. 'admin/*'
             ],
 
-            // https://github.com/jenssegers/agent
+            // Names as detected by Akaunting\Firewall\Support\Agent, i.e. browser(), platform() and is()
             'browsers' => [
                 'allow' => [], // i.e. 'Chrome', 'Firefox'
                 'block' => [], // i.e. 'IE'
