@@ -6,6 +6,15 @@ return [
 
     'whitelist' => explode(',', env('FIREWALL_WHITELIST', '')),
 
+    /*
+    | How to read the visitor IP when the app is behind Cloudflare:
+    |
+    | verify: use the CF-Connecting-IP header only when the request comes from a Cloudflare edge IP
+    | trust:  always use the header, only when the server can not be reached without Cloudflare
+    | off:    ignore the header, i.e. not behind Cloudflare, or TrustProxies already resolves the IP
+    */
+    'cloudflare' => env('FIREWALL_CLOUDFLARE', 'verify'),
+
     'models' => [
         'user' => '\App\Models\User',
         // 'log' => '\App\Models\YourLogModel',
