@@ -247,7 +247,10 @@ return [
 
             'patterns' => [
                 'bzip2://',
+                'compress.bzip2://',
+                'compress.zlib://',
                 'expect://',
+                'file://',
                 'glob://',
                 'phar://',
                 'php://',
