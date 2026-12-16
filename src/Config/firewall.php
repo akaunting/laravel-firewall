@@ -209,6 +209,9 @@ return [
                 'except' => [], // i.e. 'password'
             ],
 
+            // Also match the values decoded, i.e. ..%2f
+            'normalize' => true,
+
             'patterns' => [
                 '#\.\/#is',
             ],
@@ -437,6 +440,9 @@ return [
                 'only' => [], // i.e. 'first_name'
                 'except' => [], // i.e. 'password'
             ],
+
+            // Also match the values decoded, i.e. java&#115;cript:
+            'normalize' => true,
 
             'patterns' => [
                 // Evil starting attributes

@@ -3,6 +3,7 @@
 namespace Akaunting\Firewall\Abstracts;
 
 use Akaunting\Firewall\Events\AttackDetected;
+use Akaunting\Firewall\Support\Normalizer;
 use Akaunting\Firewall\Traits\Helper;
 use Closure;
 use Illuminate\Support\Facades\Redirect;
@@ -11,6 +12,16 @@ use Illuminate\Support\Facades\Response;
 abstract class Middleware
 {
     use Helper;
+
+    /**
+     * The default of the "normalize" setting, for configs that leave it out.
+     */
+    protected bool $normalize = false;
+
+    /**
+     * Normalized values of this request, keyed by the value as sent.
+     */
+    protected array $normalized = [];
 
     /**
      * Handle an incoming request.
@@ -99,9 +110,7 @@ abstract class Middleware
         }
 
         if (! is_array($input)) {
-            $input = $this->prepareInput($input);
-
-            return $this->pregMatch($pattern, $input);
+            return $this->matchValue($pattern, $input);
         }
 
         foreach ($input as $key => $value) {
@@ -121,9 +130,7 @@ abstract class Middleware
                 continue;
             }
 
-            $value = $this->prepareInput($value);
-
-            if (! $result = $this->pregMatch($pattern, $value)) {
+            if (! $result = $this->matchValue($pattern, $value)) {
                 continue;
             }
 
@@ -131,6 +138,43 @@ abstract class Middleware
         }
 
         return $result;
+    }
+
+    /**
+     * Match one value, as sent and, when the middleware normalizes, decoded.
+     *
+     * Neither pass covers the other: decoding catches java&#115;cript:, but it
+     * also strips the tab in <div<TAB>onclick=...>, which browsers accept as an
+     * attribute separator, so only the value as sent shows that one.
+     */
+    public function matchValue($pattern, $value): int
+    {
+        $value = $this->prepareInput($value);
+
+        if ($this->pregMatch($pattern, $value)) {
+            return 1;
+        }
+
+        if (! is_string($value) || ($value === '') || ! $this->normalizes()) {
+            return 0;
+        }
+
+        // The value is decoded once per request, not once per pattern
+        $normalized = $this->normalized[$value] ??= (new Normalizer())->normalize($value);
+
+        if ($normalized === $value) {
+            return 0;
+        }
+
+        return $this->pregMatch($pattern, $normalized);
+    }
+
+    /**
+     * Whether values are also matched decoded, see matchValue().
+     */
+    public function normalizes(): bool
+    {
+        return (bool) config('firewall.middleware.' . $this->middleware . '.normalize', $this->normalize);
     }
 
     public function prepareInput($value)
