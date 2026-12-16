@@ -184,6 +184,7 @@ return [
             ],
 
             // ipapi, extremeiplookup, ipstack, ipdata, ipinfo, ipregistry, ip2locationio, internetdata
+            // internetdata: continents and countries work without a key, set INTERNETDATA_KEY for regions and cities
             'service' => 'ipapi',
 
             'auto_block' => [
