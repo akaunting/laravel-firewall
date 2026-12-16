@@ -98,7 +98,7 @@ trait Helper
             'middleware' => $middleware,
             'user_id' => $user_id,
             'url' => $this->request->fullUrl(),
-            'referrer' => substr($this->request->server('HTTP_REFERER'), 0, 191) ?: 'NULL',
+            'referrer' => substr((string) $this->request->server('HTTP_REFERER'), 0, 191) ?: 'NULL',
             'request' => substr($input, 0, config('firewall.log.max_request_size')),
         ]);
     }

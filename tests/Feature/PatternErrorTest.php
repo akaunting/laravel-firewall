@@ -30,20 +30,29 @@ class PatternErrorTest extends TestCase
 
     public function testEngineErrorBlocks()
     {
+        $middleware = new Xss();
+        $patterns = config('firewall.middleware.xss.patterns');
+        $value = str_repeat('<a', 500) . ' harmless text';
+
+        $matched = fn () => max(array_map(fn ($pattern) => $middleware->pregMatch($pattern, $value), $patterns));
+
+        $this->assertSame(0, $matched());
+
         $backtrack = ini_get('pcre.backtrack_limit');
         $jit = ini_get('pcre.jit');
 
+        // Only around the match itself, the framework needs regexes too
         ini_set('pcre.jit', '0');
         ini_set('pcre.backtrack_limit', '10');
 
         try {
-            $this->app->request->query->set('foo', str_repeat('<a', 500) . ' harmless text');
-
-            $this->assertEquals(403, $this->runMiddleware(Xss::class));
+            $result = $matched();
         } finally {
             ini_set('pcre.backtrack_limit', $backtrack);
             ini_set('pcre.jit', $jit);
         }
+
+        $this->assertSame(1, $result);
     }
 
     public function testNumericValuesAreChecked()
