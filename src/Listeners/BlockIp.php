@@ -18,8 +18,15 @@ class BlockIp
      */
     public function handle(AttackDetected $event)
     {
+        $settings = config('firewall.middleware.' . $event->log->middleware . '.auto_block');
+
+        // Middleware without auto block settings never block
+        if (empty($settings['attempts']) || empty($settings['frequency'])) {
+            return;
+        }
+
         $end = Carbon::now(config('app.timezone'));
-        $start = $end->copy()->subSeconds(config('firewall.middleware.' . $event->log->middleware . '.auto_block.frequency'));
+        $start = $end->copy()->subSeconds($settings['frequency']);
 
         $log = config('firewall.models.log', Log::class);
         $count = $log::where('ip', $event->log->ip)
@@ -27,11 +34,17 @@ class BlockIp
                     ->whereBetween('created_at', [$start, $end])
                     ->count();
 
-        if ($count != config('firewall.middleware.' . $event->log->middleware . '.auto_block.attempts')) {
+        // At least, not exactly: parallel requests can skip past the exact count
+        if ($count < $settings['attempts']) {
             return;
         }
 
         $ip = config('firewall.models.ip', Ip::class);
+
+        if ($ip::blocked($event->log->ip)->exists()) {
+            return;
+        }
+
         $ip::create([
             'ip' => $event->log->ip,
             'log_id' => $event->log->id,
