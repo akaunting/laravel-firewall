@@ -82,7 +82,7 @@ class FloodTest extends TestCase
         config(['firewall.middleware.geo.countries.block' => ['Turkey']]);
 
         foreach (range(1, 3) as $i) {
-            $this->assertEquals(403, $this->runMiddleware(Geo::class));
+            $this->assertEquals(403, $this->runMiddleware(Geo::class, $this->publicRequest()));
         }
 
         Http::assertSentCount(1);
@@ -94,14 +94,14 @@ class FloodTest extends TestCase
 
         config(['firewall.middleware.geo.countries.block' => ['Turkey']]);
 
-        $this->assertEquals('next', $this->runMiddleware(Geo::class));
-        $this->assertEquals('next', $this->runMiddleware(Geo::class));
+        $this->assertEquals('next', $this->runMiddleware(Geo::class, $this->publicRequest()));
+        $this->assertEquals('next', $this->runMiddleware(Geo::class, $this->publicRequest()));
 
         Http::assertSentCount(1);
 
         $this->travel(61)->seconds();
 
-        $this->runMiddleware(Geo::class);
+        $this->runMiddleware(Geo::class, $this->publicRequest());
 
         Http::assertSentCount(2);
     }
@@ -112,8 +112,8 @@ class FloodTest extends TestCase
 
         config(['firewall.middleware.geo.countries.block' => ['Turkey'], 'firewall.middleware.geo.cache' => 0]);
 
-        $this->runMiddleware(Geo::class);
-        $this->runMiddleware(Geo::class);
+        $this->runMiddleware(Geo::class, $this->publicRequest());
+        $this->runMiddleware(Geo::class, $this->publicRequest());
 
         Http::assertSentCount(2);
     }
@@ -162,5 +162,10 @@ class FloodTest extends TestCase
 
         $this->assertContains('firewall_logs_ip_middleware_created_at_index', $indexes);
         $this->assertContains('firewall_logs_created_at_index', $indexes);
+    }
+
+    protected function publicRequest()
+    {
+        return $this->makeRequest('/', 'GET', [], ['REMOTE_ADDR' => '203.0.113.9']);
     }
 }

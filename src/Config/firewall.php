@@ -209,6 +209,19 @@ return [
             // internetdata: continents and countries work without a key, set INTERNETDATA_KEY for regions and cities
             'service' => 'ipapi',
 
+            'keys' => [
+                'ipstack' => env('IPSTACK_KEY'),
+                'ipdata' => env('IPDATA_KEY'),
+                'ipinfo' => env('IPINFO_KEY'),
+                'ipregistry' => env('IPREGISTRY_KEY'),
+                'ip2locationio' => env('IP2LOCATIONIO_KEY'),
+                'internetdata' => env('INTERNETDATA_KEY'),
+            ],
+
+            // What to do when the location of an IP cannot be found, i.e. the service is down:
+            // 'allow' lets the request pass, 'block' blocks it while any list is set
+            'on_failure' => 'allow',
+
             'auto_block' => [
                 'attempts' => 3,
                 'frequency' => 5 * 60, // 5 minutes

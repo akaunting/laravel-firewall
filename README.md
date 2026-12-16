@@ -93,6 +93,10 @@ firewall.xss
 
 You may also define `routes` for each middleware in `config/firewall.php` and apply that middleware or `firewall.all` at the top of all routes.
 
+### Geo
+
+The `geo` middleware finds the location of an IP with the service set in `middleware.geo.service`. Keys of the services that need one go to `.env`, i.e. `IPINFO_KEY`, and are listed under `middleware.geo.keys`. Locations are cached for a day, and local or private IPs are never looked up. When the location cannot be found, the request is allowed, or blocked if `on_failure` is set to `block`.
+
 ### Checking values yourself
 
 Data that does not come in as request fields, such as the rows of an imported file, can be checked with the same patterns:
@@ -110,6 +114,8 @@ It works for the `lfi`, `php`, `rfi`, `session`, `sqli`, `swear` and `xss` middl
 ## Notifications
 
 Firewall will send a notification as soon as an attack has been detected. Emails entered in `notifications.email.to` config must be valid Laravel users in order to send notifications. Check out the Notifications documentation of Laravel for further information.
+
+The domain in the notifications is taken from the `app.url` config, so it is right for queued notifications and cannot be changed by the `Host` header of the attacker.
 
 To keep a flood of requests from turning into a flood of notifications, the same IP and middleware notify once every 5 minutes, and at most 10 notifications are sent a minute. Both can be changed with the `notifications_throttle` config.
 

@@ -74,7 +74,7 @@ class AttackDetected extends Notification implements ShouldQueue
      */
     public function toMail($notifiable)
     {
-        $domain = request()->getHttpHost();
+        $domain = $this->domain();
 
         $subject = trans('firewall::notifications.mail.subject', [
             'domain' => $domain,
@@ -102,7 +102,7 @@ class AttackDetected extends Notification implements ShouldQueue
     public function toSlack($notifiable)
     {
         $message = trans('firewall::notifications.slack.message', [
-            'domain' => request()->getHttpHost(),
+            'domain' => $this->domain(),
         ]);
 
         return (new SlackMessage)
@@ -118,5 +118,20 @@ class AttackDetected extends Notification implements ShouldQueue
                     'URL' => $this->log->url,
                 ]);
             });
+    }
+
+    /**
+     * The domain the notification is about.
+     *
+     * Taken from the app url: the Host header is sent by the attacker, and
+     * a queued notification has no request of its own.
+     */
+    protected function domain(): string
+    {
+        if ($host = parse_url((string) config('app.url'), PHP_URL_HOST)) {
+            return $host;
+        }
+
+        return request()->getHttpHost();
     }
 }
