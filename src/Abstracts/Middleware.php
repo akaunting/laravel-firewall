@@ -20,6 +20,11 @@ abstract class Middleware
     protected bool $normalize = false;
 
     /**
+     * The default of the "inputs.keys" setting, for configs that leave it out.
+     */
+    protected bool $inspectKeys = true;
+
+    /**
      * Normalized values of this request, keyed by the value as sent.
      */
     protected array $normalized = [];
@@ -83,9 +88,7 @@ abstract class Middleware
         $this->request = $request ?? request();
         $this->middleware ??= strtolower((new \ReflectionClass($this))->getShortName());
 
-        if (($field !== null) && ! $this->isInput($field)) {
-            return false;
-        }
+        $path = ($field !== null) ? [(string) $field] : [];
 
         if (is_scalar($value)) {
             $value = (string) $value;
@@ -96,7 +99,7 @@ abstract class Middleware
         }
 
         foreach ($this->getPatterns() as $pattern) {
-            if ($this->match($pattern, $value)) {
+            if ($this->match($pattern, $value, $path)) {
                 return true;
             }
         }
@@ -132,43 +135,55 @@ abstract class Middleware
         return false;
     }
 
-    public function match($pattern, $input)
+    /**
+     * Match the request values, and their keys, against one pattern.
+     *
+     * @param  array  $path  The keys above $input, for the "inputs" lists
+     */
+    public function match($pattern, $input, array $path = [])
     {
-        $result = false;
-
-        if (! is_array($input) && !is_string($input)) {
-            return false;
+        if (! is_array($input) && ! is_string($input)) {
+            return 0;
         }
 
         if (! is_array($input)) {
-            return $this->matchValue($pattern, $input);
+            return $this->isInputPath($path) ? $this->matchValue($pattern, $input) : 0;
         }
 
         foreach ($input as $key => $value) {
+            $current = array_merge($path, [(string) $key]);
+
+            if (! $this->isInputPath($current, null, ! is_array($value))) {
+                continue;
+            }
+
+            // A field name is request data too, i.e. ?<script>=1
+            if (is_string($key) && $this->inspectsKeys() && $this->isInputPath($current) && $this->matchValue($pattern, $key)) {
+                return 1;
+            }
+
             if (empty($value)) {
                 continue;
             }
 
-            if (is_array($value)) {
-                if (!$result = $this->match($pattern, $value)) {
-                    continue;
-                }
+            $result = is_array($value)
+                ? $this->match($pattern, $value, $current)
+                : $this->matchValue($pattern, $value);
 
-                break;
+            if ($result) {
+                return $result;
             }
-
-            if (! $this->isInput($key)) {
-                continue;
-            }
-
-            if (! $result = $this->matchValue($pattern, $value)) {
-                continue;
-            }
-
-            break;
         }
 
-        return $result;
+        return 0;
+    }
+
+    /**
+     * Whether field names are matched too, by the "inputs.keys" setting.
+     */
+    public function inspectsKeys(): bool
+    {
+        return (bool) config('firewall.middleware.' . $this->middleware . '.inputs.keys', $this->inspectKeys);
     }
 
     /**

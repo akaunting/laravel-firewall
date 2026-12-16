@@ -205,8 +205,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             // Also match the values decoded, i.e. ..%2f
@@ -244,8 +245,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'patterns' => [
@@ -301,8 +303,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'patterns' => [
@@ -334,8 +337,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'patterns' => [
@@ -361,8 +365,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => false, // field names such as "search-from-date" match the broad patterns
             ],
 
             'patterns' => [
@@ -388,8 +393,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'words' => [],
@@ -437,8 +443,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             // Also match the values decoded, i.e. java&#115;cript:

@@ -5,6 +5,7 @@ namespace Akaunting\Firewall\Traits;
 use Akaunting\Firewall\Models\Log;
 use Akaunting\Firewall\Support\Cloudflare;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 trait Helper
@@ -70,17 +71,52 @@ trait Helper
 
     public function isInput($name, $middleware = null)
     {
+        return $this->isInputPath([(string) $name], $middleware);
+    }
+
+    /**
+     * Whether the field at this path is checked, by the "inputs" only and except
+     * lists. A list entry covers a field when it names the field itself, i.e.
+     * 'bio', its path, i.e. 'user.bio' or 'items.*.description', or one of its
+     * parents, i.e. 'user'.
+     *
+     * @param  array  $path  The keys from the top of the request, i.e. ['user', 'bio']
+     * @param  bool  $leaf  False for a field holding more fields: the "only" list may
+     *                      name one of them, so only the "except" list applies
+     */
+    public function isInputPath(array $path, $middleware = null, bool $leaf = true)
+    {
         $middleware = $middleware ?? $this->middleware;
 
-        if (! $inputs = config('firewall.middleware.' . $middleware . '.inputs')) {
+        if (empty($path) || ! $inputs = config('firewall.middleware.' . $middleware . '.inputs')) {
             return true;
         }
 
-        if (! empty($inputs['only']) && ! in_array((string) $name, (array) $inputs['only'])) {
+        $names = [(string) end($path)];
+        $parents = [];
+
+        foreach ($path as $key) {
+            $parents[] = (string) $key;
+            $names[] = implode('.', $parents);
+        }
+
+        $covers = function ($list) use ($names) {
+            foreach ((array) $list as $entry) {
+                foreach ($names as $name) {
+                    if (((string) $entry === $name) || Str::is((string) $entry, $name)) {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        };
+
+        if ($leaf && ! empty($inputs['only']) && ! $covers($inputs['only'])) {
             return false;
         }
 
-        return ! in_array((string) $name, (array) $inputs['except']);
+        return ! $covers($inputs['except'] ?? []);
     }
 
     public function log($middleware = null, $user_id = null, $level = 'medium')
