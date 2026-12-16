@@ -53,19 +53,15 @@ trait Helper
             return false;
         }
 
-        foreach ($routes['except'] as $ex) {
-            if (! $this->request->is($ex)) {
-                continue;
-            }
+        $except = array_filter((array) ($routes['except'] ?? []));
+        $only = array_filter((array) ($routes['only'] ?? []));
 
+        if (! empty($except) && $this->request->is(...$except)) {
             return true;
         }
 
-        foreach ($routes['only'] as $on) {
-            if ($this->request->is($on)) {
-                continue;
-            }
-
+        // Skip the routes that match none of the "only" patterns, not each one in turn
+        if (! empty($only) && ! $this->request->is(...$only)) {
             return true;
         }
 
