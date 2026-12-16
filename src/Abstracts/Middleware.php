@@ -6,6 +6,7 @@ use Akaunting\Firewall\Events\AttackDetected;
 use Akaunting\Firewall\Support\Normalizer;
 use Akaunting\Firewall\Traits\Helper;
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Response;
 
@@ -71,6 +72,36 @@ abstract class Middleware
         $this->request = $request;
         $this->middleware = strtolower((new \ReflectionClass($this))->getShortName());
         $this->user_id = auth()->id() ?: 0;
+    }
+
+    /**
+     * Whether a value matches the patterns of this middleware, without logging
+     * or blocking anything. See \Akaunting\Firewall\Firewall::matches().
+     */
+    public function inspect(mixed $value, string|int|null $field = null, ?Request $request = null): bool
+    {
+        $this->request = $request ?? request();
+        $this->middleware ??= strtolower((new \ReflectionClass($this))->getShortName());
+
+        if (($field !== null) && ! $this->isInput($field)) {
+            return false;
+        }
+
+        if (is_scalar($value)) {
+            $value = (string) $value;
+        }
+
+        if (! is_array($value) && ! is_string($value)) {
+            return false;
+        }
+
+        foreach ($this->getPatterns() as $pattern) {
+            if ($this->match($pattern, $value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getPatterns()

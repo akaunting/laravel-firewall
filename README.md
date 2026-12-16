@@ -93,6 +93,20 @@ firewall.xss
 
 You may also define `routes` for each middleware in `config/firewall.php` and apply that middleware or `firewall.all` at the top of all routes.
 
+### Checking values yourself
+
+Data that does not come in as request fields, such as the rows of an imported file, can be checked with the same patterns:
+
+```php
+use Akaunting\Firewall\Firewall;
+
+if (Firewall::matches('xss', $row['description'], 'description')) {
+    // refuse the row
+}
+```
+
+It works for the `lfi`, `php`, `rfi`, `session`, `sqli`, `swear` and `xss` middleware, and follows their `inputs` lists and `normalize` setting. Arrays are checked by their own keys. Nothing is logged or blocked, and checking whether the middleware is enabled is left to you.
+
 ## Notifications
 
 Firewall will send a notification as soon as an attack has been detected. Emails entered in `notifications.email.to` config must be valid Laravel users in order to send notifications. Check out the Notifications documentation of Laravel for further information.
