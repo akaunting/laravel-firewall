@@ -16,11 +16,12 @@ class CheckLogin
         $this->middleware = 'login';
         $this->user_id = 0;
 
+        // Whatever the "log.mask" setting says, and without changing the request
+        $this->mask_fields = ['password'];
+
         if ($this->skip($event)) {
             return;
         }
-
-        $this->request['password'] = '******';
 
         $log = $this->log();
 

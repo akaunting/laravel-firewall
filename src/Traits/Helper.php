@@ -4,6 +4,7 @@ namespace Akaunting\Firewall\Traits;
 
 use Akaunting\Firewall\Models\Log;
 use Akaunting\Firewall\Support\Cloudflare;
+use Akaunting\Firewall\Support\Masker;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\IpUtils;
@@ -13,6 +14,11 @@ trait Helper
     public Request|string|array|null $request = null;
     public string|null $middleware = null;
     public int|null $user_id = null;
+
+    /**
+     * Fields to mask in the log on top of the "log.mask" setting.
+     */
+    public array $mask_fields = [];
 
     public function isEnabled($middleware = null)
     {
@@ -126,16 +132,18 @@ trait Helper
 
         $model = config('firewall.models.log', Log::class);
 
-        $input = urldecode(http_build_query($this->request->input()));
+        $masker = new Masker(array_merge((array) config('firewall.log.mask', Masker::DEFAULT_FIELDS), $this->mask_fields));
+
+        $input = urldecode(http_build_query($masker->array($this->request->input())));
 
         return $model::create([
             'ip' => $this->ip(),
             'level' => $level,
             'middleware' => $middleware,
             'user_id' => $user_id,
-            'url' => $this->request->fullUrl(),
-            'referrer' => substr((string) $this->request->server('HTTP_REFERER'), 0, 191) ?: 'NULL',
-            'request' => substr($input, 0, config('firewall.log.max_request_size')),
+            'url' => $masker->url($this->request->fullUrl()),
+            'referrer' => substr($masker->url((string) $this->request->server('HTTP_REFERER')), 0, 191) ?: 'NULL',
+            'request' => substr($input, 0, config('firewall.log.max_request_size', 2048)),
         ]);
     }
 

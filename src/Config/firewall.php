@@ -23,6 +23,19 @@ return [
 
     'log' => [
         'max_request_size' => 2048,
+
+        // Fields whose values are not written to the log: names, dot paths or patterns, case insensitive
+        'mask' => [
+            '*password*',
+            '*token*',
+            '*secret*',
+            '*api_key*',
+            '*apikey*',
+            'card*number',
+            'cvc',
+            'cvv',
+            'pin',
+        ],
     ],
 
     'cron' => [
