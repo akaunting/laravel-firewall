@@ -3,6 +3,7 @@
 namespace Akaunting\Firewall\Traits;
 
 use Akaunting\Firewall\Models\Log;
+use Akaunting\Firewall\Support\Cloudflare;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\IpUtils;
 
@@ -108,12 +109,13 @@ trait Helper
 
     public function ip()
     {
-        if ($cf_ip = $this->request->header('CF_CONNECTING_IP')) {
-            $ip = $cf_ip;
-        } else {
-            $ip = $this->request->ip();
+        $mode = config('firewall.cloudflare', 'verify');
+
+        // Older configs had no setting, and booleans read better in .env files
+        if (is_bool($mode)) {
+            $mode = $mode ? 'verify' : 'off';
         }
 
-        return $ip;
+        return Cloudflare::visitorIp($this->request, (string) $mode) ?? $this->request->ip();
     }
 }
