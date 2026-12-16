@@ -6,56 +6,25 @@ use Akaunting\Firewall\Abstracts\Middleware;
 
 class Rfi extends Middleware
 {
-    public function match($pattern, $input)
+    /**
+     * A value matches when it still contains a remote URL after the URLs of
+     * this site and the configured exceptions are taken out.
+     *
+     * The remote content is never fetched: doing so would let anyone make the
+     * server request any URL, internal ones included.
+     */
+    public function prepareInput($value)
     {
-        $result = false;
-
-        if (! is_array($input) && ! is_string($input)) {
-            return false;
+        if (! is_string($value)) {
+            return $value;
         }
 
-        if (! is_array($input)) {
-            if (! $result = preg_match($pattern, $this->applyExceptions($input))) {
-                return false;
-            }
-
-            return $this->checkContent($result);
-        }
-
-        foreach ($input as $key => $value) {
-            if (empty($value)) {
-                continue;
-            }
-
-            if (is_array($value)) {
-                if (! $result = $this->match($pattern, $value)) {
-                    continue;
-                }
-
-                break;
-            }
-
-            if (! $this->isInput($key)) {
-                continue;
-            }
-
-            if (! $result = preg_match($pattern, $this->applyExceptions($value))) {
-                continue;
-            }
-
-            if (! $this->checkContent($result)) {
-                continue;
-            }
-
-            break;
-        }
-
-        return $result;
+        return $this->applyExceptions($value);
     }
 
     protected function applyExceptions($string)
     {
-        $exceptions = config('firewall.middleware.' . $this->middleware . '.exceptions');
+        $exceptions = (array) config('firewall.middleware.' . $this->middleware . '.exceptions', []);
 
         $domain = $this->request->getHost();
 
@@ -64,17 +33,25 @@ class Rfi extends Middleware
         $exceptions[] = 'http://&';
         $exceptions[] = 'https://&';
 
-        return str_replace($exceptions, '', $string);
-    }
+        foreach ($exceptions as $exception) {
+            $exception = (string) $exception;
 
-    protected function checkContent($value)
-    {
-        $contents = @file_get_contents($value);
+            if ($exception === '') {
+                continue;
+            }
 
-        if (!empty($contents)) {
-            return (strstr($contents, '<?php') !== false);
+            $regex = '#' . preg_quote($exception, '#');
+
+            // An exception that ends in a host name must not also take out the
+            // start of a longer one, i.e. https://example.com.attacker.test or
+            // https://example.com@attacker.test
+            if (ctype_alnum(substr($exception, -1))) {
+                $regex .= '(?![\w.@-])';
+            }
+
+            $string = preg_replace($regex . '#i', '', $string) ?? $string;
         }
 
-        return false;
+        return $string;
     }
 }
