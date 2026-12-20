@@ -2,6 +2,8 @@
 
 namespace Akaunting\Firewall;
 
+use Akaunting\Firewall\Commands\BlockIp as BlockIpCommand;
+use Akaunting\Firewall\Commands\ListIps;
 use Akaunting\Firewall\Commands\PruneLogs;
 use Akaunting\Firewall\Commands\UnblockIp;
 use Akaunting\Firewall\Events\AttackDetected;
@@ -106,7 +108,7 @@ class Provider extends ServiceProvider
 
     public function registerCommands()
     {
-        $this->commands([UnblockIp::class, PruneLogs::class]);
+        $this->commands([BlockIpCommand::class, ListIps::class, UnblockIp::class, PruneLogs::class]);
 
         if (config('firewall.cron.enabled')) {
             $this->app->booted(function () {

@@ -70,4 +70,15 @@ class XssTest extends TestCase
 
         $this->assertEquals('next', $this->runMiddleware(Xss::class));
     }
+
+    public function testWordsEndingInAProtocolNamePass()
+    {
+        $this->makeRequest('/', 'POST', ['note' => 'Export the metadata: name, date and total']);
+
+        $this->assertEquals('next', $this->runMiddleware(Xss::class));
+
+        $this->makeRequest('/', 'POST', ['link' => '<a href=javascript:alert(1)>x</a>']);
+
+        $this->assertEquals(403, $this->runMiddleware(Xss::class));
+    }
 }

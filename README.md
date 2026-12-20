@@ -93,6 +93,18 @@ firewall.xss
 
 You may also define `routes` for each middleware in `config/firewall.php` and apply that middleware or `firewall.all` at the top of all routes.
 
+### Headers and cookies
+
+Attacks also come in headers, such as a script in the `User-Agent` that shows up later in an admin panel, and in cookies. The `headers` setting of a middleware lists the headers it checks, and `cookies` turns checking the cookies on:
+
+| Middleware | Headers | Cookies |
+|---|---|---|
+| `xss` | `user-agent`, `referer` | on |
+| `lfi`, `php` | `user-agent` | on |
+| `sqli`, `rfi` | none | off |
+
+They are checked on every method, whatever the `methods` setting, and `inputs` lists do not apply to them. `sqli` and `rfi` leave them out, as their patterns match ordinary cookies and referrers, such as words like `select` or a URL. Configs published before these settings check no headers or cookies until the settings are added.
+
 ### Geo
 
 The `geo` middleware finds the location of an IP with the service set in `middleware.geo.service`. Keys of the services that need one go to `.env`, i.e. `IPINFO_KEY`, and are listed under `middleware.geo.keys`. Locations are cached for a day, and local or private IPs are never looked up. When the location cannot be found, the request is allowed, or blocked if `on_failure` is set to `block`.
@@ -110,6 +122,22 @@ if (Firewall::matches('xss', $row['description'], 'description')) {
 ```
 
 It works for the `lfi`, `php`, `rfi`, `session`, `sqli`, `swear` and `xss` middleware, and follows their `inputs` lists and `normalize` setting. Arrays are checked by their own keys. Nothing is logged or blocked, and checking whether the middleware is enabled is left to you.
+
+### Blocking IPs
+
+IPs are blocked automatically once they reach the `auto_block` attempts of a middleware, and unblocked after its `period` by the `firewall:unblockip` command, which runs on the `cron` schedule. The commands below block and unblock by hand:
+
+```bash
+php artisan firewall:block 203.0.113.7
+php artisan firewall:unblockip 203.0.113.7
+php artisan firewall:list
+```
+
+IPs blocked by hand stay blocked until they are unblocked. Every block fires the `Akaunting\Firewall\Events\IpBlocked` event, with the `ip` record and the `log` that caused it, or `null` when blocked by hand.
+
+### Responses
+
+Blocked requests get the `responses.block` config: a view, a redirect, an abort or an exception. Without any of them, they get the message as text, or as JSON for requests that expect JSON, such as API calls.
 
 ## Notifications
 

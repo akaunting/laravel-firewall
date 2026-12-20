@@ -20,6 +20,11 @@ trait Helper
      */
     public array $mask_fields = [];
 
+    /**
+     * Values to log next to the request input, i.e. the header or cookie that matched.
+     */
+    public array $log_extra = [];
+
     public function isEnabled($middleware = null)
     {
         $middleware = $middleware ?? $this->middleware;
@@ -141,7 +146,7 @@ trait Helper
 
         $masker = new Masker(array_merge((array) config('firewall.log.mask', Masker::DEFAULT_FIELDS), $this->mask_fields));
 
-        $input = urldecode(http_build_query($masker->array($this->request->input())));
+        $input = urldecode(http_build_query($masker->array(array_merge($this->request->input(), $this->log_extra))));
 
         return $model::create([
             'ip' => $this->ip(),

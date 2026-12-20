@@ -13,7 +13,7 @@ class UnblockIp extends Command
      *
      * @var string
      */
-    protected $signature = 'firewall:unblockip';
+    protected $signature = 'firewall:unblockip {ip? : Unblock this IP now, instead of the ones whose block period is over}';
 
     /**
      * The console command description.
@@ -37,6 +37,10 @@ class UnblockIp extends Command
      */
     public function handle()
     {
+        if ($address = $this->argument('ip')) {
+            return $this->unblock(trim((string) $address));
+        }
+
         $now = Carbon::now(config('app.timezone'));
 
         $ip = config('firewall.models.ip', Ip::class);
@@ -54,5 +58,30 @@ class UnblockIp extends Command
             $ip->logs()->delete();
             $ip->delete();
         });
+    }
+
+    /**
+     * Unblock an IP now, whatever its block period.
+     */
+    protected function unblock(string $address): int
+    {
+        $model = config('firewall.models.ip', Ip::class);
+
+        $ips = $model::blocked($address)->get();
+
+        if ($ips->isEmpty()) {
+            $this->error($address . ' is not blocked.');
+
+            return self::FAILURE;
+        }
+
+        foreach ($ips as $ip) {
+            $ip->logs()->delete();
+            $ip->delete();
+        }
+
+        $this->info($address . ' is unblocked.');
+
+        return self::SUCCESS;
     }
 }

@@ -254,6 +254,10 @@ return [
                 'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
+            // Headers to check on every method, i.e. 'user-agent', 'referer', and whether to check the cookies
+            'headers' => ['user-agent'],
+            'cookies' => true,
+
             // Also match the values decoded, i.e. ..%2f
             'normalize' => true,
 
@@ -295,6 +299,10 @@ return [
                 'except' => [], // i.e. 'password'
                 'keys' => true, // field names too, i.e. ?<script>=1
             ],
+
+            // Headers to check on every method, i.e. 'user-agent', 'referer', and whether to check the cookies
+            'headers' => ['user-agent'],
+            'cookies' => true,
 
             'patterns' => [
                 'bzip2://',
@@ -353,6 +361,11 @@ return [
                 'except' => [], // i.e. 'password'
                 'keys' => true, // field names too, i.e. ?<script>=1
             ],
+
+            // Off: referrers and many cookies are URLs
+            // Headers to check on every method, i.e. 'user-agent', 'referer', and whether to check the cookies
+            'headers' => [],
+            'cookies' => false,
 
             'patterns' => [
                 '#(http|ftp){1,1}(s){0,1}://.*#i',
@@ -415,6 +428,11 @@ return [
                 'except' => [], // i.e. 'password'
                 'keys' => false, // field names such as "search-from-date" match the broad patterns
             ],
+
+            // Off: the patterns match words like 'select' and 'union' in ordinary cookies
+            // Headers to check on every method, i.e. 'user-agent', 'referer', and whether to check the cookies
+            'headers' => [],
+            'cookies' => false,
 
             'patterns' => [
                 '#[\d\W](union select|union join|union distinct)[\d\W]#is',
@@ -494,6 +512,10 @@ return [
                 'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
+            // Headers to check on every method, i.e. 'user-agent', 'referer', and whether to check the cookies
+            'headers' => ['user-agent', 'referer'],
+            'cookies' => true,
+
             // Also match the values decoded, i.e. java&#115;cript:
             'normalize' => true,
 
@@ -502,7 +524,7 @@ return [
                 '#(<[^>]+[\x00-\x20\"\'\/])(form|formaction|on\w*|style|xmlns|xlink:href)[^>]*>?#iUu',
 
                 // javascript:, livescript:, vbscript:, mocha: protocols
-                '!((java|live|vb)script|mocha|feed|data):(\w)*!iUu',
+                '!\b((java|live|vb)script|mocha|feed|data):(\w)*!iUu',
                 '#-moz-binding[\x00-\x20]*:#u',
 
                 // Unneeded tags
