@@ -23,6 +23,21 @@ return [
 
     'log' => [
         'max_request_size' => 2048,
+
+        // Fields whose values are not written to the log: names, dot paths or patterns, case insensitive
+        'prune_after' => 30, // days to keep the logs of IPs that are not blocked, 0 to keep them all
+
+        'mask' => [
+            '*password*',
+            '*token*',
+            '*secret*',
+            '*api_key*',
+            '*apikey*',
+            'card*number',
+            'cvc',
+            'cvv',
+            'pin',
+        ],
     ],
 
     'cron' => [
@@ -61,6 +76,20 @@ return [
             'queue' => env('FIREWALL_SLACK_QUEUE', 'default'),
         ],
 
+        // Any other channel, i.e. a class of your own that gets the attack from toArray()
+        // and its route from $notifiable->routeNotificationFor(TeamsChannel::class, $notification)
+        // 'teams' => [
+        //     'enabled' => env('FIREWALL_TEAMS_ENABLED', false),
+        //     'via' => \App\Notifications\Channels\TeamsChannel::class,
+        //     'to' => env('FIREWALL_TEAMS_TO'),
+        //     'queue' => env('FIREWALL_TEAMS_QUEUE', 'default'),
+        // ],
+
+    ],
+
+    'notifications_throttle' => [
+        'same_ip' => 5 * 60, // seconds before the same IP and middleware notify again, 0 to notify on every attack
+        'per_minute' => 10, // at most this many notifications a minute in total, 0 for no limit
     ],
 
     'all_middleware' => [
@@ -183,9 +212,24 @@ return [
                 'block' => [], // i.e. 'London'
             ],
 
+            'cache' => 24 * 60 * 60, // seconds to remember the location of an IP, 0 to look it up on every request
+
             // ipapi, extremeiplookup, ipstack, ipdata, ipinfo, ipregistry, ip2locationio, internetdata
             // internetdata: continents and countries work without a key, set INTERNETDATA_KEY for regions and cities
             'service' => 'ipapi',
+
+            'keys' => [
+                'ipstack' => env('IPSTACK_KEY'),
+                'ipdata' => env('IPDATA_KEY'),
+                'ipinfo' => env('IPINFO_KEY'),
+                'ipregistry' => env('IPREGISTRY_KEY'),
+                'ip2locationio' => env('IP2LOCATIONIO_KEY'),
+                'internetdata' => env('INTERNETDATA_KEY'),
+            ],
+
+            // What to do when the location of an IP cannot be found, i.e. the service is down:
+            // 'allow' lets the request pass, 'block' blocks it while any list is set
+            'on_failure' => 'allow',
 
             'auto_block' => [
                 'attempts' => 3,
@@ -205,12 +249,18 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
+
+            // Also match the values decoded, i.e. ..%2f
+            'normalize' => true,
 
             'patterns' => [
                 '#\.\/#is',
+                '#\.\.\\\\#s', // ..\ on Windows
+                '#(?:^|[\\\\/])(?:etc[\\\\/](?:passwd|shadow|group|hosts)|proc[\\\\/]self[\\\\/])|\b(?:win|boot|system)\.ini\b#i',
             ],
 
             'auto_block' => [
@@ -241,8 +291,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'patterns' => [
@@ -278,7 +329,7 @@ return [
                 'except' => [], // i.e. 'admin/*'
             ],
 
-            'blocked' => [],
+            'blocked' => [], // i.e. 'spam.com' for the domain and its subdomains, or a full URL
 
             'auto_block' => [
                 'attempts' => 3,
@@ -298,8 +349,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'patterns' => [
@@ -331,8 +383,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'patterns' => [
@@ -358,8 +411,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => false, // field names such as "search-from-date" match the broad patterns
             ],
 
             'patterns' => [
@@ -385,8 +439,9 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
 
             'words' => [],
@@ -434,9 +489,13 @@ return [
             ],
 
             'inputs' => [
-                'only' => [], // i.e. 'first_name'
+                'only' => [], // i.e. 'first_name', 'user.bio', 'items.*.name' or 'user' for all its fields
                 'except' => [], // i.e. 'password'
+                'keys' => true, // field names too, i.e. ?<script>=1
             ],
+
+            // Also match the values decoded, i.e. java&#115;cript:
+            'normalize' => true,
 
             'patterns' => [
                 // Evil starting attributes

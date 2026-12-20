@@ -30,7 +30,8 @@
     },
     "require-dev": {
         "phpunit/phpunit": "^10.5|^11.5.50|^12.5.12",
-        "orchestra/testbench": "^8.0|^9.1.4|^10.0|^11.0"
+        "orchestra/testbench": "^8.0|^9.1.4|^10.0|^11.0",
+        "laravel/slack-notification-channel": "^3.0"
     },
     "autoload": {
         "psr-4": {

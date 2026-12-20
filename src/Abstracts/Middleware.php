@@ -3,14 +3,31 @@
 namespace Akaunting\Firewall\Abstracts;
 
 use Akaunting\Firewall\Events\AttackDetected;
+use Akaunting\Firewall\Support\Normalizer;
 use Akaunting\Firewall\Traits\Helper;
 use Closure;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Response;
 
 abstract class Middleware
 {
     use Helper;
+
+    /**
+     * The default of the "normalize" setting, for configs that leave it out.
+     */
+    protected bool $normalize = false;
+
+    /**
+     * The default of the "inputs.keys" setting, for configs that leave it out.
+     */
+    protected bool $inspectKeys = true;
+
+    /**
+     * Normalized values of this request, keyed by the value as sent.
+     */
+    protected array $normalized = [];
 
     /**
      * Handle an incoming request.
@@ -62,6 +79,34 @@ abstract class Middleware
         $this->user_id = auth()->id() ?: 0;
     }
 
+    /**
+     * Whether a value matches the patterns of this middleware, without logging
+     * or blocking anything. See \Akaunting\Firewall\Firewall::matches().
+     */
+    public function inspect(mixed $value, string|int|null $field = null, ?Request $request = null): bool
+    {
+        $this->request = $request ?? request();
+        $this->middleware ??= strtolower((new \ReflectionClass($this))->getShortName());
+
+        $path = ($field !== null) ? [(string) $field] : [];
+
+        if (is_scalar($value)) {
+            $value = (string) $value;
+        }
+
+        if (! is_array($value) && ! is_string($value)) {
+            return false;
+        }
+
+        foreach ($this->getPatterns() as $pattern) {
+            if ($this->match($pattern, $value, $path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function getPatterns()
     {
         return config('firewall.middleware.' . $this->middleware . '.patterns', []);
@@ -90,47 +135,92 @@ abstract class Middleware
         return false;
     }
 
-    public function match($pattern, $input)
+    /**
+     * Match the request values, and their keys, against one pattern.
+     *
+     * @param  array  $path  The keys above $input, for the "inputs" lists
+     */
+    public function match($pattern, $input, array $path = [])
     {
-        $result = false;
-
-        if (! is_array($input) && !is_string($input)) {
-            return false;
+        if (! is_array($input) && ! is_string($input)) {
+            return 0;
         }
 
         if (! is_array($input)) {
-            $input = $this->prepareInput($input);
-
-            return $this->pregMatch($pattern, $input);
+            return $this->isInputPath($path) ? $this->matchValue($pattern, $input) : 0;
         }
 
         foreach ($input as $key => $value) {
+            $current = array_merge($path, [(string) $key]);
+
+            if (! $this->isInputPath($current, null, ! is_array($value))) {
+                continue;
+            }
+
+            // A field name is request data too, i.e. ?<script>=1
+            if (is_string($key) && $this->inspectsKeys() && $this->isInputPath($current) && $this->matchValue($pattern, $key)) {
+                return 1;
+            }
+
             if (empty($value)) {
                 continue;
             }
 
-            if (is_array($value)) {
-                if (!$result = $this->match($pattern, $value)) {
-                    continue;
-                }
+            $result = is_array($value)
+                ? $this->match($pattern, $value, $current)
+                : $this->matchValue($pattern, $value);
 
-                break;
+            if ($result) {
+                return $result;
             }
-
-            if (! $this->isInput($key)) {
-                continue;
-            }
-
-            $value = $this->prepareInput($value);
-
-            if (! $result = $this->pregMatch($pattern, $value)) {
-                continue;
-            }
-
-            break;
         }
 
-        return $result;
+        return 0;
+    }
+
+    /**
+     * Whether field names are matched too, by the "inputs.keys" setting.
+     */
+    public function inspectsKeys(): bool
+    {
+        return (bool) config('firewall.middleware.' . $this->middleware . '.inputs.keys', $this->inspectKeys);
+    }
+
+    /**
+     * Match one value, as sent and, when the middleware normalizes, decoded.
+     *
+     * Neither pass covers the other: decoding catches java&#115;cript:, but it
+     * also strips the tab in <div<TAB>onclick=...>, which browsers accept as an
+     * attribute separator, so only the value as sent shows that one.
+     */
+    public function matchValue($pattern, $value): int
+    {
+        $value = $this->prepareInput($value);
+
+        if ($this->pregMatch($pattern, $value)) {
+            return 1;
+        }
+
+        if (! is_string($value) || ($value === '') || ! $this->normalizes()) {
+            return 0;
+        }
+
+        // The value is decoded once per request, not once per pattern
+        $normalized = $this->normalized[$value] ??= (new Normalizer())->normalize($value);
+
+        if ($normalized === $value) {
+            return 0;
+        }
+
+        return $this->pregMatch($pattern, $normalized);
+    }
+
+    /**
+     * Whether values are also matched decoded, see matchValue().
+     */
+    public function normalizes(): bool
+    {
+        return (bool) config('firewall.middleware.' . $this->middleware . '.normalize', $this->normalize);
     }
 
     public function prepareInput($value)

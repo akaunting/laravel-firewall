@@ -6,43 +6,13 @@ use Akaunting\Firewall\Abstracts\Middleware;
 
 class Php extends Middleware
 {
-    public function match($pattern, $input)
+    /**
+     * Wrappers only work at the start of a path, so match them there instead
+     * of as regular expressions.
+     */
+    public function pregMatch(string $pattern, mixed $value): int
     {
-        $result = false;
-
-        if (! is_array($input) && ! is_string($input)) {
-            return false;
-        }
-
-        if (! is_array($input)) {
-            return $this->startsWith($input, $pattern);
-        }
-
-        foreach ($input as $key => $value) {
-            if (empty($value)) {
-                continue;
-            }
-
-            if (is_array($value)) {
-                if (! $result = $this->match($pattern, $value)) {
-                    continue;
-                }
-
-                break;
-            }
-
-            if (! $this->isInput($key)) {
-                continue;
-            }
-
-            if (! $result = $this->startsWith($value, $pattern)) {
-                continue;
-            }
-
-            break;
-        }
-
-        return $result;
+        return $this->startsWith($value, $pattern) ? 1 : 0;
     }
 
     /**

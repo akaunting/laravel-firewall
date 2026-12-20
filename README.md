@@ -93,9 +93,50 @@ firewall.xss
 
 You may also define `routes` for each middleware in `config/firewall.php` and apply that middleware or `firewall.all` at the top of all routes.
 
+### Geo
+
+The `geo` middleware finds the location of an IP with the service set in `middleware.geo.service`. Keys of the services that need one go to `.env`, i.e. `IPINFO_KEY`, and are listed under `middleware.geo.keys`. Locations are cached for a day, and local or private IPs are never looked up. When the location cannot be found, the request is allowed, or blocked if `on_failure` is set to `block`.
+
+### Checking values yourself
+
+Data that does not come in as request fields, such as the rows of an imported file, can be checked with the same patterns:
+
+```php
+use Akaunting\Firewall\Firewall;
+
+if (Firewall::matches('xss', $row['description'], 'description')) {
+    // refuse the row
+}
+```
+
+It works for the `lfi`, `php`, `rfi`, `session`, `sqli`, `swear` and `xss` middleware, and follows their `inputs` lists and `normalize` setting. Arrays are checked by their own keys. Nothing is logged or blocked, and checking whether the middleware is enabled is left to you.
+
 ## Notifications
 
 Firewall will send a notification as soon as an attack has been detected. Emails entered in `notifications.email.to` config must be valid Laravel users in order to send notifications. Check out the Notifications documentation of Laravel for further information.
+
+The domain in the notifications is taken from the `app.url` config, so it is right for queued notifications and cannot be changed by the `Host` header of the attacker.
+
+Besides mail and Slack, notifications can be sent through any channel, such as a class of your own, by adding it to the `notifications` config:
+
+```php
+'teams' => [
+    'enabled' => true,
+    'via' => \App\Notifications\Channels\TeamsChannel::class,
+    'to' => env('FIREWALL_TEAMS_TO'),
+    'queue' => 'default',
+],
+```
+
+The channel gets the attack from `$notification->toArray($notifiable)`, with the `domain`, `middleware`, `ip`, `url`, `user_id` and `message` keys, and the `to` setting from `$notifiable->routeNotificationFor(TeamsChannel::class, $notification)`.
+
+To keep a flood of requests from turning into a flood of notifications, the same IP and middleware notify once every 5 minutes, and at most 10 notifications are sent a minute. Both can be changed with the `notifications_throttle` config.
+
+## Logs
+
+Values of sensitive fields, such as passwords, tokens and card numbers, are masked before a request is logged. The fields are listed in the `log.mask` config.
+
+The `firewall:prune` command deletes the logs older than `log.prune_after` days, except the ones of blocked IPs, and runs daily when `cron.enabled` is on.
 
 ## Changelog
 
