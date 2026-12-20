@@ -111,6 +111,22 @@ if (Firewall::matches('xss', $row['description'], 'description')) {
 
 It works for the `lfi`, `php`, `rfi`, `session`, `sqli`, `swear` and `xss` middleware, and follows their `inputs` lists and `normalize` setting. Arrays are checked by their own keys. Nothing is logged or blocked, and checking whether the middleware is enabled is left to you.
 
+### Blocking IPs
+
+IPs are blocked automatically once they reach the `auto_block` attempts of a middleware, and unblocked after its `period` by the `firewall:unblockip` command, which runs on the `cron` schedule. The commands below block and unblock by hand:
+
+```bash
+php artisan firewall:block 203.0.113.7
+php artisan firewall:unblockip 203.0.113.7
+php artisan firewall:list
+```
+
+IPs blocked by hand stay blocked until they are unblocked. Every block fires the `Akaunting\Firewall\Events\IpBlocked` event, with the `ip` record and the `log` that caused it, or `null` when blocked by hand.
+
+### Responses
+
+Blocked requests get the `responses.block` config: a view, a redirect, an abort or an exception. Without any of them, they get the message as text, or as JSON for requests that expect JSON, such as API calls.
+
 ## Notifications
 
 Firewall will send a notification as soon as an attack has been detected. Emails entered in `notifications.email.to` config must be valid Laravel users in order to send notifications. Check out the Notifications documentation of Laravel for further information.
