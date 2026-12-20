@@ -15,7 +15,12 @@ class Swear extends Middleware
         }
 
         foreach ((array) $words as $word) {
-            $patterns[] = '#\b' . $word . '\b#i';
+            if (($word = trim((string) $word)) === '') {
+                continue;
+            }
+
+            // Words are matched as written, not as patterns, and as whole words
+            $patterns[] = '#(?<!\w)' . preg_quote($word, '#') . '(?!\w)#iu';
         }
 
         return $patterns;

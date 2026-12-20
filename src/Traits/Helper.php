@@ -34,7 +34,14 @@ trait Helper
 
     public function isWhitelist()
     {
-        return IpUtils::checkIp($this->ip(), config('firewall.whitelist'));
+        // Entries of FIREWALL_WHITELIST may come with spaces, i.e. '1.2.3.4, 5.6.7.8'
+        $whitelist = array_filter(array_map('trim', array_map('strval', (array) config('firewall.whitelist'))));
+
+        if (empty($whitelist)) {
+            return false;
+        }
+
+        return IpUtils::checkIp((string) $this->ip(), array_values($whitelist));
     }
 
     public function isMethod($middleware = null)

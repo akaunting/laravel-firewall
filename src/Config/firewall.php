@@ -259,6 +259,8 @@ return [
 
             'patterns' => [
                 '#\.\/#is',
+                '#\.\.\\\\#s', // ..\ on Windows
+                '#(?:^|[\\\\/])(?:etc[\\\\/](?:passwd|shadow|group|hosts)|proc[\\\\/]self[\\\\/])|\b(?:win|boot|system)\.ini\b#i',
             ],
 
             'auto_block' => [
@@ -327,7 +329,7 @@ return [
                 'except' => [], // i.e. 'admin/*'
             ],
 
-            'blocked' => [],
+            'blocked' => [], // i.e. 'spam.com' for the domain and its subdomains, or a full URL
 
             'auto_block' => [
                 'attempts' => 3,
