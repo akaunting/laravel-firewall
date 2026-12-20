@@ -3,6 +3,7 @@
 namespace Akaunting\Firewall\Listeners;
 
 use Akaunting\Firewall\Events\AttackDetected;
+use Akaunting\Firewall\Events\IpBlocked;
 use Akaunting\Firewall\Models\Ip;
 use Akaunting\Firewall\Models\Log;
 use Carbon\Carbon;
@@ -45,9 +46,11 @@ class BlockIp
             return;
         }
 
-        $ip::create([
+        $blocked = $ip::create([
             'ip' => $event->log->ip,
             'log_id' => $event->log->id,
         ]);
+
+        event(new IpBlocked($blocked, $event->log));
     }
 }
