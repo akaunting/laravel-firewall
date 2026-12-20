@@ -281,6 +281,11 @@ abstract class Middleware
             }
         }
 
+        // API clients get the message the way they read it
+        if ($this->request->expectsJson()) {
+            return Response::json(['message' => trans('firewall::responses.block.message')], $response['code']);
+        }
+
         return Response::make(trans('firewall::responses.block.message'), $response['code']);
     }
 }
