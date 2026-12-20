@@ -3,6 +3,7 @@
 namespace Akaunting\Firewall\Traits;
 
 use Akaunting\Firewall\Models\Log;
+use Akaunting\Firewall\Support\Cloudflare;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\IpUtils;
 
@@ -52,19 +53,15 @@ trait Helper
             return false;
         }
 
-        foreach ($routes['except'] as $ex) {
-            if (! $this->request->is($ex)) {
-                continue;
-            }
+        $except = array_filter((array) ($routes['except'] ?? []));
+        $only = array_filter((array) ($routes['only'] ?? []));
 
+        if (! empty($except) && $this->request->is(...$except)) {
             return true;
         }
 
-        foreach ($routes['only'] as $on) {
-            if ($this->request->is($on)) {
-                continue;
-            }
-
+        // Skip the routes that match none of the "only" patterns, not each one in turn
+        if (! empty($only) && ! $this->request->is(...$only)) {
             return true;
         }
 
@@ -101,19 +98,20 @@ trait Helper
             'middleware' => $middleware,
             'user_id' => $user_id,
             'url' => $this->request->fullUrl(),
-            'referrer' => substr($this->request->server('HTTP_REFERER'), 0, 191) ?: 'NULL',
+            'referrer' => substr((string) $this->request->server('HTTP_REFERER'), 0, 191) ?: 'NULL',
             'request' => substr($input, 0, config('firewall.log.max_request_size')),
         ]);
     }
 
     public function ip()
     {
-        if ($cf_ip = $this->request->header('CF_CONNECTING_IP')) {
-            $ip = $cf_ip;
-        } else {
-            $ip = $this->request->ip();
+        $mode = config('firewall.cloudflare', 'verify');
+
+        // Older configs had no setting, and booleans read better in .env files
+        if (is_bool($mode)) {
+            $mode = $mode ? 'verify' : 'off';
         }
 
-        return $ip;
+        return Cloudflare::visitorIp($this->request, (string) $mode) ?? $this->request->ip();
     }
 }

@@ -101,7 +101,7 @@ abstract class Middleware
         if (! is_array($input)) {
             $input = $this->prepareInput($input);
 
-            return preg_match($pattern, $input);
+            return $this->pregMatch($pattern, $input);
         }
 
         foreach ($input as $key => $value) {
@@ -123,7 +123,7 @@ abstract class Middleware
 
             $value = $this->prepareInput($value);
 
-            if (! $result = preg_match($pattern, $value)) {
+            if (! $result = $this->pregMatch($pattern, $value)) {
                 continue;
             }
 
@@ -136,6 +136,31 @@ abstract class Middleware
     public function prepareInput($value)
     {
         return $value;
+    }
+
+    /**
+     * Match a pattern without failing open.
+     *
+     * preg_match() returns false instead of 0 when it can not finish, i.e. on
+     * invalid UTF-8 with the /u modifier or when the backtrack limit is hit, so
+     * one stray byte would hide a payload. Invalid bytes are replaced and the
+     * value matched again; any other error counts as a match.
+     */
+    public function pregMatch(string $pattern, mixed $value): int
+    {
+        if (! is_scalar($value)) {
+            return 0;
+        }
+
+        $value = (string) $value;
+
+        $result = @preg_match($pattern, $value);
+
+        if (($result === false) && (preg_last_error() === PREG_BAD_UTF8_ERROR)) {
+            $result = @preg_match($pattern, mb_scrub($value, 'UTF-8'));
+        }
+
+        return ($result === 0) ? 0 : 1;
     }
 
     public function respond($response, $data = [])

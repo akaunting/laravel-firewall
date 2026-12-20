@@ -3,6 +3,7 @@
 namespace Akaunting\Firewall\Tests;
 
 use Akaunting\Firewall\Provider;
+use Illuminate\Http\Request;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -60,5 +61,27 @@ abstract class TestCase extends BaseTestCase
         return function () {
             return 'next';
         };
+    }
+
+    /**
+     * Build a request, bind it to the app and return it.
+     */
+    public function makeRequest(string $uri = '/', string $method = 'GET', array $parameters = [], array $server = []): Request
+    {
+        $request = Request::create($uri, $method, $parameters, [], [], $server);
+
+        $this->app->instance('request', $request);
+
+        return $request;
+    }
+
+    /**
+     * Run a middleware and return 'next' or the status code of its response.
+     */
+    public function runMiddleware(string $middleware, ?Request $request = null): string|int
+    {
+        $response = (new $middleware())->handle($request ?? $this->app->request, $this->getNextClosure());
+
+        return ($response === 'next') ? $response : $response->getStatusCode();
     }
 }
