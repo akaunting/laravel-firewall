@@ -93,6 +93,18 @@ firewall.xss
 
 You may also define `routes` for each middleware in `config/firewall.php` and apply that middleware or `firewall.all` at the top of all routes.
 
+### Headers and cookies
+
+Attacks also come in headers, such as a script in the `User-Agent` that shows up later in an admin panel, and in cookies. The `headers` setting of a middleware lists the headers it checks, and `cookies` turns checking the cookies on:
+
+| Middleware | Headers | Cookies |
+|---|---|---|
+| `xss` | `user-agent`, `referer` | on |
+| `lfi`, `php` | `user-agent` | on |
+| `sqli`, `rfi` | none | off |
+
+They are checked on every method, whatever the `methods` setting, and `inputs` lists do not apply to them. `sqli` and `rfi` leave them out, as their patterns match ordinary cookies and referrers, such as words like `select` or a URL. Configs published before these settings check no headers or cookies until the settings are added.
+
 ### Geo
 
 The `geo` middleware finds the location of an IP with the service set in `middleware.geo.service`. Keys of the services that need one go to `.env`, i.e. `IPINFO_KEY`, and are listed under `middleware.geo.keys`. Locations are cached for a day, and local or private IPs are never looked up. When the location cannot be found, the request is allowed, or blocked if `on_failure` is set to `block`.

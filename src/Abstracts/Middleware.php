@@ -38,15 +38,100 @@ abstract class Middleware
      */
     public function handle($request, Closure $next)
     {
-        if ($this->skip($request)) {
+        $skip = $this->skip($request);
+
+        // Headers and cookies come with every method, so only the method does not skip them
+        if ($skip && ! $this->isSkippedByMethodOnly()) {
             return $next($request);
         }
 
-        if ($this->check($this->getPatterns())) {
+        if (! $skip && $this->check($this->getPatterns())) {
+            return $this->respond(config('firewall.responses.block'));
+        }
+
+        if ($this->checkHeadersAndCookies($this->getPatterns())) {
             return $this->respond(config('firewall.responses.block'));
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether the request was skipped only because of its method.
+     */
+    protected function isSkippedByMethodOnly(): bool
+    {
+        return ! $this->isDisabled() && ! $this->isWhitelist() && ! $this->isRoute() && ! $this->isMethod();
+    }
+
+    /**
+     * Match the headers listed in the "headers" setting, and the cookies when
+     * the "cookies" setting is on, against the patterns. Configs that leave
+     * the settings out check neither.
+     */
+    public function checkHeadersAndCookies($patterns): bool
+    {
+        $values = [];
+
+        foreach ((array) config('firewall.middleware.' . $this->middleware . '.headers', []) as $name) {
+            $name = strtolower(trim((string) $name));
+            $value = ($name !== '') ? $this->request->headers->get($name) : null;
+
+            if (is_string($value) && ($value !== '')) {
+                $values['_header'][$name] = $value;
+            }
+        }
+
+        if (config('firewall.middleware.' . $this->middleware . '.cookies', false)) {
+            foreach ($this->request->cookies->all() as $name => $value) {
+                if ((is_string($value) && ($value !== '')) || is_array($value)) {
+                    $values['_cookie'][$name] = $value;
+                }
+            }
+        }
+
+        if (empty($values) || empty($patterns)) {
+            return false;
+        }
+
+        foreach ($values as $source => $items) {
+            foreach ($items as $name => $value) {
+                foreach ($patterns as $pattern) {
+                    if (! $this->matchesAny($pattern, $value)) {
+                        continue;
+                    }
+
+                    $this->log_extra = [$source => [$name => $value]];
+
+                    event(new AttackDetected($this->log()));
+
+                    $this->log_extra = [];
+
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a value, or any value inside it, matches the pattern; the
+     * "inputs" lists are for request fields, not headers and cookies.
+     */
+    protected function matchesAny($pattern, $value): bool
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if ($this->matchesAny($pattern, $item)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return is_string($value) && ($value !== '') && $this->matchValue($pattern, $value);
     }
 
     public function skip($request)
