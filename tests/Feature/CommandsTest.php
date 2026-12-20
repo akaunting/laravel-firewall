@@ -74,6 +74,9 @@ class CommandsTest extends TestCase
 
         $this->artisan('firewall:block', ['ip' => '198.51.100.4']);
 
+        // Laravel 10 and 11 send the output to the console mock otherwise
+        $this->withoutMockingConsoleOutput();
+
         $this->assertSame(0, Artisan::call('firewall:list'));
 
         $output = Artisan::output();
