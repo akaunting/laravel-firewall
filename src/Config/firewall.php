@@ -102,7 +102,7 @@ return [
                 'except' => [], // i.e. 'admin/*'
             ],
 
-            // https://github.com/jenssegers/agent
+            // Names as detected by Akaunting\Firewall\Support\Agent, i.e. browser(), platform() and is()
             'browsers' => [
                 'allow' => [], // i.e. 'Chrome', 'Firefox'
                 'block' => [], // i.e. 'IE'
@@ -184,6 +184,7 @@ return [
             ],
 
             // ipapi, extremeiplookup, ipstack, ipdata, ipinfo, ipregistry, ip2locationio, internetdata
+            // internetdata: continents and countries work without a key, set INTERNETDATA_KEY for regions and cities
             'service' => 'ipapi',
 
             'auto_block' => [

@@ -9,6 +9,11 @@ This package intends to protect your Laravel app from different type of attacks 
 
 Note: Some middleware classes (i.e. Xss) are empty as the `Middleware` abstract class that they extend does all of the job, dynamically. In short, they all works ;)
 
+## Requirements
+
+- PHP 8.2 - 8.5
+- Laravel 10 - 13
+
 ## Getting Started
 
 ### 1. Install

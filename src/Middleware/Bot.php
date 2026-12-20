@@ -4,13 +4,13 @@ namespace Akaunting\Firewall\Middleware;
 
 use Akaunting\Firewall\Abstracts\Middleware;
 use Akaunting\Firewall\Events\AttackDetected;
-use Jenssegers\Agent\Agent;
+use Akaunting\Firewall\Support\Agent;
 
 class Bot extends Middleware
 {
     public function check($patterns)
     {
-        $agent = new Agent();
+        $agent = Agent::fromRequest($this->request);
 
         if (! $agent->isRobot()) {
             return false;
