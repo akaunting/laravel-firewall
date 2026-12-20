@@ -76,6 +76,15 @@ return [
             'queue' => env('FIREWALL_SLACK_QUEUE', 'default'),
         ],
 
+        // Any other channel, i.e. a class of your own that gets the attack from toArray()
+        // and its route from $notifiable->routeNotificationFor(TeamsChannel::class, $notification)
+        // 'teams' => [
+        //     'enabled' => env('FIREWALL_TEAMS_ENABLED', false),
+        //     'via' => \App\Notifications\Channels\TeamsChannel::class,
+        //     'to' => env('FIREWALL_TEAMS_TO'),
+        //     'queue' => env('FIREWALL_TEAMS_QUEUE', 'default'),
+        // ],
+
     ],
 
     'notifications_throttle' => [

@@ -43,27 +43,42 @@ class AttackDetected extends Notification implements ShouldQueue
      */
     public function via($notifiable)
     {
-        $channels = [];
-
-        foreach ($this->notifications as $channel => $settings) {
-            if (empty($settings['enabled'])) {
-                continue;
-            }
-
-            $channels[] = $channel;
-        }
-
-        return $channels;
+        return array_keys($this->channels());
     }
 
     /**
-     * Get the notification's queues.
-     * @return array|string
+     * Get the notification's queues, keyed by channel.
      */
-
     public function viaQueues(): array
     {
-        return array_map(fn ($channel) => $channel['queue'] ?? 'default', $this->notifications);
+        return array_map(fn ($settings) => $settings['queue'] ?? 'default', $this->channels());
+    }
+
+    /**
+     * The enabled channels and their settings, keyed by channel.
+     *
+     * An entry is sent through the channel named by its 'via', i.e. a class
+     * of your own, or through the channel of its key, i.e. mail and slack.
+     */
+    public function channels(): array
+    {
+        $channels = [];
+
+        foreach ((array) $this->notifications as $name => $settings) {
+            if (! is_array($settings) || empty($settings['enabled'])) {
+                continue;
+            }
+
+            $channel = array_key_exists('via', $settings) ? $settings['via'] : $name;
+
+            if (! is_string($channel) || ($channel === '')) {
+                continue;
+            }
+
+            $channels[$channel] = $settings;
+        }
+
+        return $channels;
     }
 
     /**
@@ -118,6 +133,30 @@ class AttackDetected extends Notification implements ShouldQueue
                     'URL' => $this->log->url,
                 ]);
             });
+    }
+
+    /**
+     * Get the array representation of the notification, for channels of your own.
+     *
+     * @param  mixed  $notifiable
+     */
+    public function toArray($notifiable): array
+    {
+        $domain = $this->domain();
+
+        return [
+            'domain' => $domain,
+            'middleware' => $this->log->middleware,
+            'ip' => $this->log->ip,
+            'url' => $this->log->url,
+            'user_id' => $this->log->user_id ?? null,
+            'message' => trans('firewall::notifications.mail.message', [
+                'domain' => $domain,
+                'middleware' => ucfirst($this->log->middleware),
+                'ip' => $this->log->ip,
+                'url' => $this->log->url,
+            ]),
+        ];
     }
 
     /**

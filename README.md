@@ -117,6 +117,19 @@ Firewall will send a notification as soon as an attack has been detected. Emails
 
 The domain in the notifications is taken from the `app.url` config, so it is right for queued notifications and cannot be changed by the `Host` header of the attacker.
 
+Besides mail and Slack, notifications can be sent through any channel, such as a class of your own, by adding it to the `notifications` config:
+
+```php
+'teams' => [
+    'enabled' => true,
+    'via' => \App\Notifications\Channels\TeamsChannel::class,
+    'to' => env('FIREWALL_TEAMS_TO'),
+    'queue' => 'default',
+],
+```
+
+The channel gets the attack from `$notification->toArray($notifiable)`, with the `domain`, `middleware`, `ip`, `url`, `user_id` and `message` keys, and the `to` setting from `$notifiable->routeNotificationFor(TeamsChannel::class, $notification)`.
+
 To keep a flood of requests from turning into a flood of notifications, the same IP and middleware notify once every 5 minutes, and at most 10 notifications are sent a minute. Both can be changed with the `notifications_throttle` config.
 
 ## Logs
