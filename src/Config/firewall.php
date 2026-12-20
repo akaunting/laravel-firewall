@@ -247,7 +247,10 @@ return [
 
             'patterns' => [
                 'bzip2://',
+                'compress.bzip2://',
+                'compress.zlib://',
                 'expect://',
+                'file://',
                 'glob://',
                 'phar://',
                 'php://',
@@ -303,7 +306,12 @@ return [
                 '#(http|ftp){1,1}(s){0,1}://.*#i',
             ],
 
+            // Remote URLs to allow besides the ones of this site, i.e. 'https://akaunting.com'
             'exceptions' => [],
+
+            // false: block only URLs shaped like an inclusion payload, i.e. an IP host or a trailing "?"
+            // true: block every remote URL
+            'strict' => false,
 
             'auto_block' => [
                 'attempts' => 3,

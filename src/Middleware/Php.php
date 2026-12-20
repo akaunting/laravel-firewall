@@ -15,7 +15,7 @@ class Php extends Middleware
         }
 
         if (! is_array($input)) {
-            return (stripos($input, $pattern) === 0);
+            return $this->startsWith($input, $pattern);
         }
 
         foreach ($input as $key => $value) {
@@ -35,7 +35,7 @@ class Php extends Middleware
                 continue;
             }
 
-            if (! $result = (stripos($value, $pattern) === 0)) {
+            if (! $result = $this->startsWith($value, $pattern)) {
                 continue;
             }
 
@@ -43,5 +43,20 @@ class Php extends Middleware
         }
 
         return $result;
+    }
+
+    /**
+     * Whether the value starts with the wrapper, ignoring the whitespace and
+     * control characters before it, which are trimmed away later on.
+     */
+    protected function startsWith($value, $pattern): bool
+    {
+        if (! is_scalar($value)) {
+            return false;
+        }
+
+        $value = preg_replace('/^[\x00-\x20]+/', '', (string) $value) ?? (string) $value;
+
+        return stripos($value, (string) $pattern) === 0;
     }
 }
